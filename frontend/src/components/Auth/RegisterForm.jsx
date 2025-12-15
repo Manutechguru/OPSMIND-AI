@@ -1,0 +1,1 @@
+const RegisterForm = () => <form>Register Form</form>; export default RegisterForm;

@@ -1,0 +1,1 @@
+const MessageBubble = () => <div>Message</div>; export default MessageBubble;

@@ -1,0 +1,1 @@
+Alembic will use this directory for migrations. Run `alembic revision --autogenerate` after models are ready.

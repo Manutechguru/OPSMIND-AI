@@ -1,0 +1,1 @@
+const SourceCitation = () => <div>Source</div>; export default SourceCitation;

@@ -1,0 +1,1 @@
+const DocumentCard = () => <div>Document Card</div>; export default DocumentCard;

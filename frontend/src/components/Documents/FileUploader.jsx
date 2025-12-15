@@ -1,0 +1,1 @@
+const FileUploader = () => <div>File Uploader</div>; export default FileUploader;

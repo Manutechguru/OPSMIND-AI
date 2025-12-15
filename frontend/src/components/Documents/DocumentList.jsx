@@ -1,0 +1,1 @@
+const DocumentList = () => <div>Document List</div>; export default DocumentList;

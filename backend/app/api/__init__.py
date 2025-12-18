@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api import auth, documents, documents_file
+from app.api.chat import router as chat_router
 
 api_router = APIRouter()
 
@@ -8,6 +9,7 @@ api_router = APIRouter()
 #   /api/auth/register
 #   /api/auth/login
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
+api_router.include_router(chat_router)
 
 # Assuming documents.router uses plain paths like "/upload-text", "/ask"
 # Final paths:

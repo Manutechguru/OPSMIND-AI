@@ -1,7 +1,6 @@
 from logging.config import fileConfig
-from sqlalchemy import engine_from_config, pool
 from alembic import context
-from pgvector.sqlalchemy import Vector
+from sqlalchemy import engine_from_config, pool
 import os
 import sys
 
@@ -9,28 +8,24 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_DIR)
 
 from app.core.config import settings
-from app.models.base import Base
-from app.core.database import Base
-from app.models.user import User
-from app.models.document import Document
-from app.models.document_chunk import DocumentChunk
+from app.db.base import Base
+import app.models  # 🔥 THIS LINE LOADS ALL MODELS
 
 config = context.config
-# Escape % (Alembic breaks on passwords containing %40)
+
 db_url = settings.DATABASE_URL.replace("%", "%%")
 config.set_main_option("sqlalchemy.url", db_url)
 
-if config.config_file_name is not None:
+if config.config_file_name:
     fileConfig(config.config_file_name)
 
 target_metadata = Base.metadata
 
 def run_migrations_offline():
     context.configure(
-        url=settings.DATABASE_URL,
+        url=db_url,
         target_metadata=target_metadata,
         literal_binds=True,
-        dialect_opts={"paramstyle": "named"},
     )
     with context.begin_transaction():
         context.run_migrations()
@@ -42,7 +37,10 @@ def run_migrations_online():
         poolclass=pool.NullPool,
     )
     with connectable.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata)
+        context.configure(
+            connection=connection,
+            target_metadata=target_metadata,
+        )
         with context.begin_transaction():
             context.run_migrations()
 

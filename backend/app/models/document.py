@@ -2,7 +2,7 @@
 from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, func
 from sqlalchemy.orm import relationship
 from app.core.database import Base
-
+from app.db.base import Base
 
 class Document(Base):
     __tablename__ = "documents"

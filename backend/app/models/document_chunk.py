@@ -2,7 +2,7 @@ from sqlalchemy import Column, Integer, Text, ForeignKey
 from sqlalchemy.orm import relationship
 from pgvector.sqlalchemy import Vector
 from app.core.database import Base
-
+from app.db.base import Base
 
 class DocumentChunk(Base):
     __tablename__ = "document_chunks"

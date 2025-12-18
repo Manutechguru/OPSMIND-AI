@@ -44,13 +44,14 @@ def index_document(
     db: Session,
     user_id: int,
     title: str,
+    file_path: str,
     content: str,
 ) -> Document:
 
     doc = Document(
         user_id=user_id,
         title=title,
-        original_text=content,
+        file_path=file_path,
     )
     db.add(doc)
     db.flush()
@@ -88,17 +89,20 @@ def index_document(
 
 def semantic_search(
     db: Session,
-    user_id: int,
     query: str,
     top_k: int = 5,
+    document_id: int | None = None,
 ) -> List[DocumentChunk]:
 
     query_vec = embeddings.embed_query(query)
 
+    stmt = select(DocumentChunk)
+
+    if document_id:
+        stmt = stmt.where(DocumentChunk.document_id == document_id)
+
     stmt = (
-        select(DocumentChunk)
-        .where(DocumentChunk.user_id == user_id)
-        .order_by(DocumentChunk.embedding.cosine_distance(query_vec))
+        stmt.order_by(DocumentChunk.embedding.cosine_distance(query_vec))
         .limit(top_k)
     )
 
@@ -112,39 +116,36 @@ def semantic_search(
 def generate_answer_from_chunks(
     question: str,
     chunks: List[DocumentChunk],
-) -> Tuple[str, List[str]]:
+    chat_history: list[dict] | None = None,
+):
+    context = "\n\n".join(chunk.chunk_text for chunk in chunks)
 
-    if not chunks:
-        return "No relevant content found in your documents.", []
+    messages = []
 
-    context = "\n\n---\n\n".join(c.chunk_text for c in chunks)
+    # System prompt
+    messages.append({
+        "role": "system",
+        "content": "You are a helpful AI assistant. Answer strictly based on the provided context."
+    })
 
-    prompt = f"""
-You are an AI assistant answering ONLY from the provided context.
+    # Inject chat history (ChatGPT-style memory)
+    if chat_history:
+        messages.extend(chat_history)
 
-CONTEXT:
-{context}
-
-QUESTION:
-{question}
-
-RULES:
-- Answer ONLY from the context.
-- If answer not present, say you don't know.
-- Be clear and concise.
-"""
+    # Current user question
+    messages.append({
+        "role": "user",
+        "content": f"Context:\n{context}\n\nQuestion:\n{question}"
+    })
 
     response = groq_client.chat.completions.create(
         model=settings.GROQ_MODEL,
-        messages=[
-            {"role": "system", "content": "You are a helpful RAG assistant."},
-            {"role": "user", "content": prompt},
-        ],
-        temperature=0.3,
-        max_tokens=500,
+        messages=messages,
+        temperature=0.2,
     )
 
-    answer = response.choices[0].message.content.strip()
-    sources = [c.chunk_text for c in chunks]
+    answer = response.choices[0].message.content
+
+    sources = [chunk.chunk_text for chunk in chunks]
 
     return answer, sources
